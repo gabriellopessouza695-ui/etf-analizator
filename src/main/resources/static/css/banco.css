@@ -1,0 +1,253 @@
+/* ============ PÁGINA DO BANCO DE DADOS ============ */
+
+.db-tabs {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  padding: 0 clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+.db-tabs__btn {
+  position: relative;
+  padding: 0.85rem 1rem;
+  border: 0;
+  background: none;
+  font: 600 0.84rem var(--ui);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.db-tabs__btn:hover { color: var(--ink-2); }
+
+.db-tabs__btn--active { color: var(--purple); }
+
+.db-tabs__btn--active::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: -1px;
+  height: 2px;
+  background: var(--purple);
+}
+
+.db-section { display: grid; gap: 1.25rem; }
+.db-section[hidden] { display: none; }
+
+.db-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.db-cols--2 { grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); }
+
+.db-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  box-shadow: 0 1px 2px rgba(11, 9, 32, 0.04), 0 12px 32px rgba(11, 9, 32, 0.05);
+  min-width: 0;
+}
+
+.db-card__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+
+.db-card__title {
+  margin: 0 0 0.75rem;
+  font-family: var(--display);
+  font-size: 1.05rem;
+  color: var(--ink-2);
+}
+
+.db-card__head .db-card__title { margin-bottom: 0; }
+
+.db-card__subtitle {
+  margin: 1rem 0 0.6rem;
+  font-size: 0.78rem;
+  font-family: var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.db-card__subtitle:first-child { margin-top: 0; }
+
+.db-hint { margin: 0 0 0.6rem; font-size: 0.8rem; color: var(--text-3); }
+
+.db-detail {
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem;
+  border: 1px dashed var(--purple-2);
+  border-radius: 14px;
+  background: var(--purple-dim);
+}
+
+.db-detail[hidden] { display: none; }
+
+/* --- formulários --- */
+
+.db-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.6rem 0.75rem;
+  align-items: end;
+  margin-bottom: 0.9rem;
+}
+
+.db-form[hidden] { display: none; }
+
+.db-form--wide { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+
+.db-field { display: grid; gap: 0.25rem; min-width: 0; }
+.db-field[hidden] { display: none; }
+
+.db-field__label,
+.db-filter {
+  font-size: 0.7rem;
+  font-family: var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.db-field__label .req { color: var(--down); }
+
+.db-filter { display: grid; gap: 0.25rem; }
+
+.db-field input,
+.db-field select,
+.db-filter input,
+.db-filter select {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--rule-2);
+  border-radius: 8px;
+  background: var(--paper);
+  font: 0.85rem var(--ui);
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.db-field input:focus,
+.db-field select:focus,
+.db-filter input:focus,
+.db-filter select:focus {
+  outline: 2px solid var(--purple-dim);
+  border-color: var(--purple);
+}
+
+.db-actions { display: flex; gap: 0.6rem; align-items: end; flex-wrap: wrap; margin-bottom: 0.75rem; }
+
+.db-btn {
+  padding: 0.55rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink-2);
+  color: #fff;
+  font: 600 0.82rem var(--ui);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.db-btn:hover { background: var(--purple); }
+.db-btn:disabled { opacity: 0.5; cursor: progress; }
+
+.db-btn--ghost {
+  background: transparent;
+  color: var(--text-2);
+  border: 1px solid var(--rule-2);
+}
+
+.db-btn--ghost:hover { background: var(--paper-2); color: var(--ink-2); }
+
+.db-del {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-3);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.db-del:hover { color: var(--down); border-color: var(--down-bg); background: var(--down-bg); }
+
+/* --- tabelas --- */
+
+.db-table { overflow-x: auto; max-height: 460px; overflow-y: auto; border: 1px solid var(--rule); border-radius: 8px; }
+.db-table:empty { display: none; }
+
+.db-table table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+
+.db-table th {
+  position: sticky;
+  top: 0;
+  padding: 0.5rem 0.7rem;
+  background: var(--paper-2);
+  border-bottom: 1px solid var(--rule);
+  font: 500 0.64rem var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.db-table td { padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.db-table tr:last-child td { border-bottom: 0; }
+.db-table .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.db-table th.num { text-align: right; }
+.db-table .mono { font-family: var(--mono); font-weight: 600; }
+
+.db-table tr.is-clickable { cursor: pointer; }
+.db-table tr.is-clickable:hover { background: var(--paper-2); }
+.db-table tr.is-selected { background: var(--purple-dim); box-shadow: inset 3px 0 0 var(--purple); }
+
+.db-table .up { color: var(--up); }
+.db-table .down { color: var(--down); }
+
+.db-empty { padding: 0.8rem; font-size: 0.82rem; color: var(--text-3); }
+
+.db-tag {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--paper-3);
+  font: 600 0.68rem var(--mono);
+  color: var(--text-2);
+}
+
+.db-tag--C { background: var(--up-bg); color: var(--up); }
+.db-tag--V { background: var(--down-bg); color: var(--down); }
+
+/* --- mensagem de retorno --- */
+
+.db-flash {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 5;
+  margin: 0 0 1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 0.86rem;
+  background: var(--up-bg);
+  color: var(--up);
+  border-left: 3px solid var(--up);
+  box-shadow: 0 6px 18px rgba(11, 9, 32, 0.08);
+}
+
+.db-flash--error { background: var(--down-bg); color: var(--down); border-left-color: var(--down); }

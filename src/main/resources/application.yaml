@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: analizator-project
+
+server:
+  port: 8080
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+analizator:
+  # Banco PostgreSQL acessado por JDBC puro (DriverManager), sem pool nem ORM.
+  # Sobrescreva com as variáveis de ambiente DB_URL, DB_USER e DB_PASSWORD.
+  database:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/analizator}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+    # Se a tabela "etf" não existir, executa database/01_criacao.sql e
+    # 02_povoamento.sql via JDBC na inicialização.
+    inicializar: ${DB_INIT:true}
+  market-data:
+    # O Yahoo rejeita o User-Agent padrão do cliente HTTP do Java
+    user-agent: >-
+      Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
+      (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36
+    connect-timeout: 5s
+    read-timeout: 10s
+    # Fonte principal: Yahoo Chart (gratuita, sem API key)
+    yahoo:
+      enabled: true
+      base-url: https://query1.finance.yahoo.com/v8/finance/chart
+    # Fallback opcional com planos gratuitos (nunca pago)
+    fallback-enabled: true
+    brapi:
+      base-url: https://brapi.dev/api
+      token: ${BRAPI_TOKEN:}
+    finnhub:
+      base-url: https://finnhub.io/api/v1
+      token: ${FINNHUB_TOKEN:}

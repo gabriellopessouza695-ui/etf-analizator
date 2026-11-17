@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d0b2b">
+  <title>D.I.G.S — Banco de dados</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css?v=7">
+  <link rel="stylesheet" href="/css/banco.css?v=1">
+  <script src="/js/banco.js?v=2" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__brand">
+      <div class="topbar__ident">
+        <h1 class="topbar__name">D.I.G.S</h1>
+        <p class="topbar__product">Banco de dados · PostgreSQL</p>
+      </div>
+    </div>
+    <div class="topbar__meta">
+      <a class="navlink" href="/">← Painel de mercado</a>
+    </div>
+  </header>
+
+  <nav class="db-tabs" role="tablist" aria-label="Seções do banco">
+    <button type="button" class="db-tabs__btn db-tabs__btn--active" data-tab="catalogo">Catálogo</button>
+    <button type="button" class="db-tabs__btn" data-tab="etfs">ETFs</button>
+    <button type="button" class="db-tabs__btn" data-tab="ativos">Ativos</button>
+    <button type="button" class="db-tabs__btn" data-tab="investidores">Investidores e carteiras</button>
+    <button type="button" class="db-tabs__btn" data-tab="relatorios">Relatórios</button>
+  </nav>
+
+  <main class="workspace">
+    <p id="db-flash" class="db-flash" hidden></p>
+
+    <!-- ===================== CATÁLOGO ===================== -->
+    <section class="db-section" data-section="catalogo">
+      <div class="db-cols">
+        <div class="db-card">
+          <h2 class="db-card__title">Gestoras</h2>
+          <form id="form-gestora" class="db-form"></form>
+          <div id="tabela-gestoras" class="db-table"></div>
+        </div>
+        <div class="db-card">
+          <h2 class="db-card__title">Índices de referência</h2>
+          <form id="form-indice" class="db-form"></form>
+          <div id="tabela-indices" class="db-table"></div>
+        </div>
+        <div class="db-card">
+          <h2 class="db-card__title">Setores</h2>
+          <form id="form-setor" class="db-form"></form>
+          <div id="tabela-setores" class="db-table"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ETFs ===================== -->
+    <section class="db-section" data-section="etfs" hidden>
+      <div class="db-card">
+        <h2 class="db-card__title">Cadastrar ETF</h2>
+        <form id="form-etf" class="db-form db-form--wide"></form>
+      </div>
+      <div class="db-card">
+        <div class="db-card__head">
+          <h2 class="db-card__title">ETFs cadastrados</h2>
+          <label class="db-filter">Mercado
+            <select id="filtro-etf-mercado"><option value="">Todos</option></select>
+          </label>
+        </div>
+        <p class="db-hint">Clique em um ETF para ver e editar composição, cotações e proventos.</p>
+        <div id="tabela-etfs" class="db-table"></div>
+      </div>
+
+      <div id="etf-detalhe" class="db-detail" hidden>
+        <div class="db-card__head">
+          <h2 id="etf-detalhe-titulo" class="db-card__title"></h2>
+          <button type="button" id="etf-detalhe-fechar" class="db-btn db-btn--ghost">Fechar</button>
+        </div>
+        <div class="db-cols">
+          <div class="db-card">
+            <h3 class="db-card__subtitle">Composição (N:M ETF × Ativo)</h3>
+            <form id="form-composicao" class="db-form"></form>
+            <div id="tabela-composicao" class="db-table"></div>
+          </div>
+          <div class="db-card">
+            <h3 class="db-card__subtitle">Cotações (entidade fraca)</h3>
+            <div class="db-actions">
+              <label class="db-filter">Período
+                <select id="importar-range">
+                  <option value="1mo">1 mês</option>
+                  <option value="3mo" selected>3 meses</option>
+                  <option value="6mo">6 meses</option>
+                  <option value="1y">1 ano</option>
+                </select>
+              </label>
+              <button type="button" id="btn-importar" class="db-btn">Importar do Yahoo</button>
+            </div>
+            <form id="form-cotacao" class="db-form"></form>
+            <div id="tabela-cotacoes" class="db-table"></div>
+          </div>
+          <div class="db-card">
+            <h3 class="db-card__subtitle">Proventos</h3>
+            <form id="form-provento" class="db-form"></form>
+            <div id="tabela-proventos" class="db-table"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ATIVOS ===================== -->
+    <section class="db-section" data-section="ativos" hidden>
+      <div class="db-card">
+        <h2 class="db-card__title">Cadastrar ativo</h2>
+        <p class="db-hint">Ativo e subclasse (Ação ou Título) são gravados na mesma transação JDBC.</p>
+        <form id="form-ativo" class="db-form db-form--wide"></form>
+      </div>
+      <div class="db-card">
+        <div class="db-card__head">
+          <h2 class="db-card__title">Ativos</h2>
+          <div class="db-actions">
+            <label class="db-filter">Tipo
+              <select id="filtro-ativo-tipo">
+                <option value="">Todos</option>
+                <option value="ACAO">Ação</option>
+                <option value="TITULO">Título</option>
+                <option value="OUTRO">Outro</option>
+              </select>
+            </label>
+            <label class="db-filter">Busca
+              <input id="filtro-ativo-busca" type="search" placeholder="ticker ou nome">
+            </label>
+          </div>
+        </div>
+        <div id="tabela-ativos" class="db-table"></div>
+      </div>
+    </section>
+
+    <!-- ===================== INVESTIDORES ===================== -->
+    <section class="db-section" data-section="investidores" hidden>
+      <div class="db-cols db-cols--2">
+        <div class="db-card">
+          <h2 class="db-card__title">Investidores</h2>
+          <form id="form-investidor" class="db-form"></form>
+          <p class="db-hint">Clique em um investidor para ver as carteiras.</p>
+          <div id="tabela-investidores" class="db-table"></div>
+        </div>
+        <div class="db-card">
+          <h2 id="carteiras-titulo" class="db-card__title">Carteiras</h2>
+          <form id="form-carteira" class="db-form" hidden></form>
+          <p class="db-hint" id="carteiras-hint">Selecione um investidor.</p>
+          <div id="tabela-carteiras" class="db-table"></div>
+        </div>
+      </div>
+
+      <div id="carteira-detalhe" class="db-detail" hidden>
+        <div class="db-card__head">
+          <h2 id="carteira-detalhe-titulo" class="db-card__title"></h2>
+          <button type="button" id="carteira-detalhe-fechar" class="db-btn db-btn--ghost">Fechar</button>
+        </div>
+        <div class="db-cols db-cols--2">
+          <div class="db-card">
+            <h3 class="db-card__subtitle">Registrar compra / venda</h3>
+            <form id="form-transacao" class="db-form"></form>
+            <h3 class="db-card__subtitle">Transações</h3>
+            <div id="tabela-transacoes" class="db-table"></div>
+          </div>
+          <div class="db-card">
+            <h3 class="db-card__subtitle">Posição atual</h3>
+            <div id="tabela-posicao" class="db-table"></div>
+            <h3 class="db-card__subtitle">Exposição setorial (look-through)</h3>
+            <div id="tabela-exposicao" class="db-table"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== RELATÓRIOS ===================== -->
+    <section class="db-section" data-section="relatorios" hidden>
+      <div class="db-cols db-cols--2">
+        <div class="db-card">
+          <h2 class="db-card__title">Patrimônio por investidor e moeda</h2>
+          <div id="tabela-patrimonio" class="db-table"></div>
+        </div>
+        <div class="db-card">
+          <h2 class="db-card__title">Resumo por gestora</h2>
+          <div id="tabela-resumo-gestoras" class="db-table"></div>
+        </div>
+        <div class="db-card">
+          <div class="db-card__head">
+            <h2 class="db-card__title">Sobreposição entre ETFs</h2>
+            <label class="db-filter">Mín. ativos em comum
+              <input id="filtro-sobreposicao" type="number" min="1" value="3">
+            </label>
+          </div>
+          <div id="tabela-sobreposicao" class="db-table"></div>
+        </div>
+        <div class="db-card">
+          <div class="db-card__head">
+            <h2 class="db-card__title">Proventos recebidos</h2>
+            <label class="db-filter">Últimos meses
+              <input id="filtro-proventos-meses" type="number" min="1" value="12">
+            </label>
+          </div>
+          <div id="tabela-proventos-recebidos" class="db-table"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="footer__brand">D.I.G.S ETF Analizator</span>
+    <span class="footer__sep">·</span>
+    <span>PostgreSQL via JDBC puro · CSI602 Banco de Dados I</span>
+    <span class="footer__sep">·</span>
+    <a href="/swagger-ui.html" target="_blank" rel="noopener">Documentação da API</a>
+  </footer>
+</body>
+</html>

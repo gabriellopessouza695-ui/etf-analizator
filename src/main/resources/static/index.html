@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d0b2b">
+  <title>D.I.G.S — ETF Analizator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css?v=7">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="/js/api.js?v=6" defer></script>
+  <script src="/js/chart.js?v=6" defer></script>
+  <script src="/js/app.js?v=6" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__brand">
+      <svg class="mark" viewBox="0 0 48 48" role="img" aria-label="D.I.G.S">
+        <!-- eixos -->
+        <path class="mark__axis" d="M7 5 V42 H43" />
+        <!-- grade -->
+        <path class="mark__grid" d="M7 33 H43 M7 24 H43 M7 15 H43" />
+        <!-- candles -->
+        <g class="mark__candle mark__candle--down">
+          <path d="M13 27 V40" />
+          <rect x="11" y="30" width="4.5" height="8" rx="1" />
+        </g>
+        <g class="mark__candle mark__candle--up">
+          <path d="M21 21 V36" />
+          <rect x="18.75" y="24" width="4.5" height="9" rx="1" />
+        </g>
+        <g class="mark__candle mark__candle--down">
+          <path d="M29 14 V30" />
+          <rect x="26.75" y="17" width="4.5" height="10" rx="1" />
+        </g>
+        <g class="mark__candle mark__candle--up">
+          <path d="M37 7 V24" />
+          <rect x="34.75" y="10" width="4.5" height="11" rx="1" />
+        </g>
+        <!-- tendência -->
+        <path class="mark__trend" d="M11 35 L23 27 L31 19 L41 8" />
+        <path class="mark__arrow" d="M41 8 L34.5 9.5 M41 8 L39.5 14.5" />
+      </svg>
+
+      <div class="topbar__ident">
+        <h1 class="topbar__name">D.I.G.S</h1>
+        <p class="topbar__product">ETF Analizator</p>
+      </div>
+
+      <div class="topbar__rule" aria-hidden="true"></div>
+
+      <dl class="topbar__legend">
+        <div><dt>D</dt><dd>Data</dd></div>
+        <div><dt>I</dt><dd>Insight</dd></div>
+        <div><dt>G</dt><dd>Growth</dd></div>
+        <div><dt>S</dt><dd>Strategy</dd></div>
+      </dl>
+    </div>
+
+    <div class="topbar__meta">
+      <a class="navlink" href="/banco.html">Banco de dados →</a>
+      <div class="session">
+        <span id="session-dot" class="session__dot"></span>
+        <span id="session-label" class="session__label">Mercado</span>
+        <span id="session-clock" class="session__clock">--:--:--</span>
+      </div>
+      <div class="segmented" role="group" aria-label="Selecionar mercado">
+        <button type="button" class="segmented__btn segmented__btn--active" data-market="BR">B3</button>
+        <button type="button" class="segmented__btn" data-market="US">NYSE</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tape" aria-label="Fita de cotações">
+    <div id="tape-track" class="tape__track"></div>
+  </div>
+
+  <main class="workspace">
+    <div class="toolbar">
+      <div class="toolbar__heading">
+        <h2 id="cards-title">Renda Variável — Brasil</h2>
+        <p class="toolbar__sub">
+          <span id="cards-status">Carregando…</span>
+          <span class="toolbar__dot">·</span>
+          <span>Fonte: Yahoo Finance</span>
+        </p>
+      </div>
+
+      <form id="search-form" class="finder" role="search">
+        <span class="finder__icon" aria-hidden="true">/</span>
+        <input
+          id="search-input"
+          class="finder__input"
+          type="search"
+          placeholder="Consultar ticker — HASH11, ARKK, VOO…"
+          autocomplete="off"
+          aria-label="Consultar ETF por ticker"
+        />
+        <button type="submit" class="finder__btn">Consultar</button>
+      </form>
+    </div>
+
+    <p id="search-error" class="notice notice--error" hidden></p>
+    <p id="cards-error" class="notice notice--error" hidden></p>
+
+    <div class="sheet">
+      <table class="grid">
+        <thead>
+          <tr>
+            <th class="grid__th grid__th--sortable" data-sort="ticker" scope="col">Ativo</th>
+            <th class="grid__th" scope="col">Descrição</th>
+            <th class="grid__th grid__th--num grid__th--sortable" data-sort="lastPrice" scope="col">Último</th>
+            <th class="grid__th grid__th--num grid__th--sortable" data-sort="dailyChangePercent" scope="col">Var.</th>
+            <th class="grid__th grid__th--num" scope="col">Abertura</th>
+            <th class="grid__th" scope="col">Faixa do dia</th>
+            <th class="grid__th grid__th--num grid__th--sortable" data-sort="volume" scope="col">Volume</th>
+            <th class="grid__th" scope="col">Composição <span class="grid__th-hint">Top 5</span></th>
+            <th class="grid__th grid__th--center" scope="col">Sentimento</th>
+            <th class="grid__th grid__th--action" scope="col"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody id="grid-body"></tbody>
+      </table>
+      <p id="grid-empty" class="grid__empty" hidden>Nenhum ativo corresponde à consulta.</p>
+    </div>
+    <noscript><p class="notice notice--error">Ative o JavaScript para carregar os dados de mercado.</p></noscript>
+  </main>
+
+  <footer class="footer">
+    <span class="footer__brand">D.I.G.S ETF Analizator</span>
+    <span class="footer__sep">·</span>
+    <a href="/swagger-ui.html" target="_blank" rel="noopener">Documentação da API</a>
+    <span class="footer__sep">·</span>
+    <span>Dados de mercado via Yahoo Finance · uso informativo</span>
+  </footer>
+
+  <aside id="suggestor" class="suggestor" aria-label="Sugestor de portfólio">
+    <button type="button" id="suggestor-toggle" class="suggestor__toggle" aria-expanded="false">
+      <svg class="suggestor__icon" viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M10 10 L10 4.2 M10 10 L15.4 12.4 M10 10 L5.8 14.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      </svg>
+      <span class="suggestor__title">Sugestor de portfólio</span>
+      <span id="suggestor-badge" class="suggestor__badge" hidden></span>
+      <span id="suggestor-chevron" class="suggestor__chevron">▴</span>
+    </button>
+    <div id="suggestor-body" class="suggestor__body" hidden>
+      <p class="suggestor__hint">Monte sua cesta atual e receba ideias de diversificação por correlação dos retornos (3 meses).</p>
+      <div class="suggestor__controls">
+        <select id="basket-select" class="suggestor__select" aria-label="Escolher ETF para a cesta"></select>
+        <button type="button" id="basket-add" class="suggestor__add">Adicionar</button>
+      </div>
+      <div id="basket-chips" class="chips"></div>
+      <p id="basket-warning" class="suggestor__warning" hidden></p>
+      <p id="suggestor-loading" class="notice" hidden>Calculando correlações…</p>
+      <ul id="suggestor-list" class="suggestor__list"></ul>
+      <p id="suggestor-empty" class="notice" hidden>Adicione pelo menos um ETF à cesta para ver sugestões.</p>
+      <p id="suggestor-error" class="notice notice--error" hidden></p>
+    </div>
+  </aside>
+
+  <div id="etf-overlay" class="terminal" hidden>
+    <div class="terminal__backdrop" data-close></div>
+    <div class="terminal__window" role="dialog" aria-modal="true" aria-labelledby="detail-ticker">
+      <div class="terminal__chrome">
+        <span class="terminal__tag">Análise de ativo</span>
+        <button type="button" id="detail-close" class="terminal__close" aria-label="Fechar análise">Fechar &times;</button>
+      </div>
+
+      <div id="detail-panel" class="terminal__body">
+        <div class="quote">
+          <div class="quote__ident">
+            <span id="detail-market" class="quote__market"></span>
+            <h2 id="detail-ticker"></h2>
+            <p id="detail-name" class="quote__name"></p>
+            <p id="detail-session" class="quote__session"></p>
+          </div>
+          <div class="quote__price">
+            <p class="quote__label">Último preço</p>
+            <p id="detail-price" class="quote__value"></p>
+            <p id="detail-change" class="quote__change"></p>
+          </div>
+        </div>
+
+        <nav class="switcher" role="tablist" aria-label="Seções da análise">
+          <button type="button" class="switcher__btn switcher__btn--active" role="tab" aria-selected="true" data-tab="overview">Preço &amp; Métricas</button>
+          <button type="button" class="switcher__btn" role="tab" aria-selected="false" data-tab="composition">Composição</button>
+          <button type="button" class="switcher__btn" role="tab" aria-selected="false" data-tab="news">Fatores de Mercado</button>
+        </nav>
+
+        <div id="detail-tab-overview" class="pane" role="tabpanel">
+          <div class="pane__split">
+            <div class="pane__chart">
+              <div class="ranges" id="chart-range-group" role="group" aria-label="Período do gráfico">
+                <button type="button" class="ranges__btn ranges__btn--active" data-range="5d">5D</button>
+                <button type="button" class="ranges__btn" data-range="1mo">1M</button>
+                <button type="button" class="ranges__btn" data-range="3mo">3M</button>
+                <button type="button" class="ranges__btn" data-range="6mo">6M</button>
+                <button type="button" class="ranges__btn" data-range="1y">1A</button>
+              </div>
+              <div class="canvas-frame">
+                <canvas id="price-chart" aria-label="Gráfico de preços"></canvas>
+              </div>
+              <p id="chart-error" class="notice notice--error" hidden></p>
+            </div>
+
+            <dl class="metrics">
+              <div><dt>Abertura</dt><dd id="stat-open">—</dd></div>
+              <div><dt>Fech. anterior</dt><dd id="stat-previous-close">—</dd></div>
+              <div><dt>Projeção fech.</dt><dd id="stat-expected-close">—</dd></div>
+              <div><dt>Variação</dt><dd id="stat-daily-change">—</dd></div>
+              <div><dt>Máxima</dt><dd id="stat-day-high">—</dd></div>
+              <div><dt>Mínima</dt><dd id="stat-day-low">—</dd></div>
+              <div><dt>Volume</dt><dd id="stat-volume">—</dd></div>
+              <div><dt>Moeda</dt><dd id="stat-currency">—</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div id="detail-tab-composition" class="pane" role="tabpanel" hidden>
+          <div class="comp-head">
+            <p id="comp-index" class="comp-head__index"></p>
+            <p id="comp-asof" class="comp-head__asof"></p>
+          </div>
+          <div class="comp-table-wrap">
+            <table class="comp-table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Ativo</th>
+                  <th scope="col">Setor</th>
+                  <th scope="col" class="comp-table__num">Peso</th>
+                  <th scope="col" class="comp-table__bar-col">Participação</th>
+                </tr>
+              </thead>
+              <tbody id="comp-body"></tbody>
+            </table>
+          </div>
+          <p id="comp-loading" class="notice" hidden>Carregando composição…</p>
+          <p id="comp-empty" class="notice" hidden></p>
+          <p id="comp-error" class="notice notice--error" hidden></p>
+          <p id="comp-note" class="comp-note" hidden></p>
+        </div>
+
+        <div id="detail-tab-news" class="pane" role="tabpanel" hidden>
+          <p id="news-intro" class="pane__intro">Publicações do ativo e dos vetores da mesma área com potencial de impacto no preço.</p>
+          <div id="news-list" class="feed"></div>
+          <p id="news-loading" class="notice" hidden>Carregando publicações…</p>
+          <p id="news-empty" class="notice" hidden>Sem publicações relevantes para esta área no período recente.</p>
+          <p id="news-error" class="notice notice--error" hidden></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
