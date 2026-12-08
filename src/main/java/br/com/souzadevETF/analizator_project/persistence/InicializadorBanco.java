@@ -4,9 +4,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.regex.Pattern;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -17,10 +19,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Na inicialização, verifica se o esquema existe (tabela {@code etf}). Se não
- * existir, executa {@code database/01_criacao.sql} e
- * {@code database/02_povoamento.sql} via JDBC ({@link Statement}), para que
- * baste criar o banco vazio — sem psql nem pgAdmin.
+ * Prepara o banco na inicialização, de modo que todo acesso ao PostgreSQL
+ * passe pela aplicação — nenhuma etapa usa psql, createdb ou pgAdmin:
+ * <ol>
+ * <li>conecta no banco de manutenção {@code postgres} e, se o banco da
+ * {@code DB_URL} não existir, executa {@code CREATE DATABASE};</li>
+ * <li>se a tabela {@code etf} não existir, executa
+ * {@code database/01_criacao.sql} e {@code database/02_povoamento.sql}
+ * via JDBC ({@link Statement}).</li>
+ * </ol>
  *
  * <p>Os arquivos são executados inteiros num único {@code Statement.execute}:
  * o driver do PostgreSQL divide os comandos respeitando strings e blocos
@@ -40,6 +47,11 @@ public class InicializadorBanco implements ApplicationRunner {
 			"database/01_criacao.sql",
 			"database/02_povoamento.sql" };
 
+	/** Identificador simples: CREATE DATABASE não aceita parâmetros "?". */
+	private static final Pattern NOME_BANCO_VALIDO = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}$");
+
+	private static final String SQL_BANCO_EXISTE = "SELECT 1 FROM pg_database WHERE datname = ?";
+
 	private static final String SQL_ESQUEMA_EXISTE = "SELECT to_regclass('public.etf') IS NOT NULL";
 
 	private final ConnectionFactory connectionFactory;
@@ -49,6 +61,13 @@ public class InicializadorBanco implements ApplicationRunner {
 	public void run(ApplicationArguments args) {
 		if (!properties.isInicializar()) {
 			log.info("Inicialização automática do banco desativada (analizator.database.inicializar=false)");
+			return;
+		}
+		try {
+			garantirBancoExiste();
+		} catch (BancoDeDadosException | SQLException | IllegalStateException ex) {
+			log.error("Não foi possível verificar/criar o banco ({}). Verifique DB_URL, DB_USER e DB_PASSWORD. "
+					+ "Os endpoints /v1/db responderão 503.", ex.getMessage());
 			return;
 		}
 		try (Connection con = connectionFactory.getConnection()) {
@@ -62,9 +81,33 @@ public class InicializadorBanco implements ApplicationRunner {
 			}
 			log.info("Esquema criado e povoado com sucesso");
 		} catch (BancoDeDadosException | SQLException | IOException ex) {
-			log.error("Não foi possível inicializar o banco ({}). Verifique DB_URL, DB_USER e DB_PASSWORD "
-					+ "e se o banco 'analizator' foi criado. Os endpoints /v1/db responderão 503.",
+			log.error("Não foi possível inicializar o banco ({}). Verifique DB_URL, DB_USER e DB_PASSWORD. "
+					+ "Os endpoints /v1/db responderão 503.",
 					ex.getMessage());
+		}
+	}
+
+	private void garantirBancoExiste() throws SQLException {
+		String nome = connectionFactory.getNomeBanco();
+		if (!NOME_BANCO_VALIDO.matcher(nome).matches()) {
+			throw new IllegalStateException("Nome de banco inválido na DB_URL: '" + nome
+					+ "' (use letras, dígitos e _, começando por letra ou _)");
+		}
+		try (Connection con = connectionFactory.getConnectionManutencao()) {
+			try (PreparedStatement ps = con.prepareStatement(SQL_BANCO_EXISTE)) {
+				ps.setString(1, nome);
+				try (ResultSet rs = ps.executeQuery()) {
+					if (rs.next()) {
+						return;
+					}
+				}
+			}
+			log.info("Banco '{}' não encontrado — criando…", nome);
+			// O nome já foi validado pelo regex acima, então pode ir entre aspas no SQL.
+			try (Statement st = con.createStatement()) {
+				st.execute("CREATE DATABASE \"" + nome + "\" WITH ENCODING 'UTF8' TEMPLATE template0");
+			}
+			log.info("Banco '{}' criado com sucesso", nome);
 		}
 	}
 

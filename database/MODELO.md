@@ -8,11 +8,8 @@ SGBD: **PostgreSQL 14+** · Acesso: **JDBC puro** (`Connection`/`PreparedStateme
 | [02_povoamento.sql](02_povoamento.sql) | Carga inicial (catálogo do `etf-composition.json`, cotações/proventos reais, dados fictícios de investidores) |
 | [03_consultas.sql](03_consultas.sql) | Consultas de exemplo usadas pela aplicação |
 
-```bash
-createdb -U postgres analizator
-psql -U postgres -d analizator -f database/01_criacao.sql
-psql -U postgres -d analizator -f database/02_povoamento.sql
-```
+Os scripts não são executados à mão. Na inicialização, a aplicação cria o banco (se ele não existir) e
+executa `01_criacao.sql` e `02_povoamento.sql` via JDBC, na classe `InicializadorBanco`.
 
 Para rodar a aplicação apontando para o banco, defina as variáveis de ambiente (os valores padrão estão em `application.yaml`):
 

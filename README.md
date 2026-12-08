@@ -12,9 +12,10 @@ Trabalho prático de **CSI602 – Banco de Dados I** (UFOP).
 
 | Nome | Matrícula |
 |---|---|
-|  |  |
-|  |  |
-|  |  |
+| Caio Leão | 25.1.8136 |
+| Fábio Ramos Zeferino Júnior | 25.1.8117 |
+| Gabriel Souza Lopes | 25.1.8130 |
+| Ryan Lopes de Aquino | 25.1.8107 |
 
 ---
 
@@ -108,28 +109,12 @@ insuficiente: a carteira 1 ficaria com -5 cotas do ETF 3"* ou *"Já existe um in
    - **Stack Builder:** pode cancelar ao final, não é necessário.
 3. O PostgreSQL fica instalado como serviço do Windows (`postgresql-x64-18`) e inicia sozinho.
 
-**Linux (Debian/Ubuntu)**
+### 3.3 Nada a criar no banco
 
-```bash
-sudo apt install postgresql
-sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'sua_senha';"
-```
-
-### 3.3 Criar o banco vazio `analizator`
-
-Basta criar o banco **vazio**. Na primeira execução a aplicação cria as tabelas e insere os dados sozinha
-(seção 3.5). Escolha uma das opções:
-
-- **pgAdmin 4**, instalado junto com o PostgreSQL no Windows: *Servers → PostgreSQL → Databases* →
-  botão direito → *Create → Database…* → nome `analizator` → *Save*.
-- **Terminal (Windows / PowerShell):**
-  ```powershell
-  & "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres analizator
-  ```
-- **Terminal (Linux):**
-  ```bash
-  createdb -U postgres -h localhost analizator
-  ```
+Não é preciso criar nada no PostgreSQL antes de rodar. Na inicialização, a aplicação conecta no banco de
+manutenção `postgres` (que toda instalação possui), cria o banco `analizator` se ele não existir e, em
+seguida, cria as tabelas e insere os dados, tudo via JDBC (seção 3.5). Nenhuma etapa usa linha de
+comando do SGBD nem aplicativo de administração.
 
 ### 3.4 Configurar a conexão (`DB_PASSWORD`)
 
@@ -158,17 +143,20 @@ $env:DB_PASSWORD = "sua_senha"
 DB_PASSWORD=sua_senha ./mvnw spring-boot:run
 ```
 
-Na **primeira execução**, se a tabela `etf` não existir, a aplicação executa
-`database/01_criacao.sql` e `database/02_povoamento.sql` via JDBC (`Statement`). No log aparece:
+Na **primeira execução**, a aplicação cria o banco `analizator` (`CREATE DATABASE`) e, como a tabela
+`etf` ainda não existe, executa `database/01_criacao.sql` e `database/02_povoamento.sql` via JDBC
+(`Statement`). No log aparece:
 
 ```
+Banco 'analizator' não encontrado — criando…
+Banco 'analizator' criado com sucesso
 Tabela 'etf' não encontrada em jdbc:postgresql://localhost:5432/analizator — criando e povoando o esquema…
 Script database/01_criacao.sql executado em … ms
 Script database/02_povoamento.sql executado em … ms
 Esquema criado e povoado com sucesso
 ```
 
-Nas execuções seguintes o esquema é detectado e nenhum script é executado, então os dados cadastrados
+Nas execuções seguintes o banco e o esquema são detectados e nenhum script é executado, então os dados cadastrados
 são preservados.
 
 Depois de iniciar, abra no navegador:
@@ -181,22 +169,22 @@ Depois de iniciar, abra no navegador:
 
 ### 3.6 Voltar o banco ao estado inicial
 
-Para descartar o que foi cadastrado e recomeçar, apague e recrie o banco vazio, por exemplo pelo pgAdmin
-(*Delete* e depois *Create → Database*). Em seguida, inicie a aplicação de novo: ela recria tudo. Também
-é possível executar os dois scripts manualmente com `psql`:
+Para descartar o que foi cadastrado e recomeçar, basta mudar o nome do banco no fim da `DB_URL` e rodar
+a aplicação de novo: ela cria o banco novo, as tabelas e os dados iniciais.
 
 ```powershell
-$env:PGCLIENTENCODING = "UTF8"
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d analizator -f database/01_criacao.sql
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d analizator -f database/02_povoamento.sql
+$env:DB_URL = "jdbc:postgresql://localhost:5432/analizator_v2"
+.\mvnw.cmd spring-boot:run
 ```
+
+O nome deve começar por letra ou `_` e conter apenas letras, dígitos e `_`.
 
 ### 3.7 Problemas comuns
 
 | Sintoma | Causa provável |
 |---|---|
 | `autenticação do tipo senha falhou` no log | `DB_PASSWORD` ausente ou incorreta |
-| `o banco de dados "analizator" não existe` | O banco vazio não foi criado (seção 3.3) |
+| `permissão negada para criar banco de dados` | O usuário não pode criar bancos: use o usuário `postgres` (`DB_USER`) |
 | `Connection refused` | O serviço do PostgreSQL está parado ou não está na porta 5432 |
 | A página do banco mostra "Banco de dados indisponível" | Qualquer um dos itens acima. Corrija e reinicie a aplicação |
 | `Port 8080 was already in use` | Já existe outra instância rodando. Feche-a ou use `--server.port=8081` |
@@ -209,7 +197,7 @@ $env:PGCLIENTENCODING = "UTF8"
 database/                       Entregáveis: modelo, scripts de criação, povoamento e consultas
 src/main/java/.../persistence/
   ConnectionFactory.java        Abre conexões com DriverManager (único ponto de acesso ao driver)
-  InicializadorBanco.java       Cria e povoa o esquema na primeira execução (Statement)
+  InicializadorBanco.java       Cria o banco, as tabelas e os dados na primeira execução (Statement)
   dao/                          Um DAO por entidade: SQL escrito à mão em PreparedStatement
   model/                        Records com os dados de cada tabela/consulta
 src/main/java/.../controller/
